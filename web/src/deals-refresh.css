@@ -104,3 +104,21 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--red); outline-o
 .catmenu__header { display:flex; justify-content:space-between; align-items:center; padding-block:8px; }
 .catmenu__header button, .back-products { min-height:44px; padding:10px 14px; border:1px solid #d7dbe2; background:white; color:#333; border-radius:8px; font:inherit; font-size:14px; cursor:pointer; }
 .back-products { margin-top:20px; }
+
+.admin-badge { display:inline-block; padding:4px 8px; color:#b21625; background:#fff0f1; border-radius:6px; font-size:12px; }
+.admin-panel { border-top:1px solid #e3e6ec; margin-top:24px; padding-top:20px; }
+.admin-invite { display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
+.admin-invite label, .admin-link label { display:grid; gap:8px; flex:1; min-width:0; font-size:14px; }
+.admin-panel input { width:100%; min-width:0; min-height:44px; padding:10px; border:1px solid #cbd0d9; border-radius:8px; font-size:16px; }
+.admin-link { display:grid; gap:10px; margin-top:16px; padding:16px; border-radius:10px; background:#f5f6f8; }
+.admin-list { list-style:none; padding:0; margin:12px 0 24px; }
+.admin-list li { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid #eceef1; }
+.admin-list li > div { flex:1; min-width:0; }
+.admin-list small { display:block; margin-top:5px; color:#656d79; font-size:12px; }
+.admin-list img { width:56px; height:70px; object-fit:contain; }
+.admin-list a { flex:1; font-size:14px; line-height:1.6; }
+.admin-list a strong { display:block; color:var(--red); }
+.admin-section-title { display:flex; gap:12px; justify-content:space-between; align-items:center; }
+.account-form .account-consent { display:flex; align-items:flex-start; gap:10px; line-height:1.6; }
+.account-form .account-consent input { width:20px; height:20px; min-height:20px; flex:none; margin-top:2px; }
+.account-privacy { padding:10px; border-radius:8px; background:#f6f7f9; }

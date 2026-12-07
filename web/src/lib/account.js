@@ -49,7 +49,7 @@ async function enter(user) {
 }
 export async function login(username,password,invite='') {
   account.busy=true; account.error='';
-  try { const result=await api(invite?'activate':'login','POST',invite?{invite,password}:{username,password}); await enter(result.user); }
+  try { const result=await api(invite?'activate':'login','POST',invite?{invite,password,acceptAdminVisibility:true}:{username,password}); await enter(result.user); }
   catch(error) { account.error=error.message; throw error; }
   finally { account.busy=false; }
 }

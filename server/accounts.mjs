@@ -19,6 +19,7 @@ async function limit(db, key, maximum) {
   const row = await db.prepare('SELECT count FROM login_limits WHERE key=?').bind(key).first();
   if (row.count > maximum) fail('尝试次数过多，请在 15 分钟后重试',429);
 }
+const publicUser = (user) => user ? {id:user.id,username:user.username,isAdmin:user.username==='lxy'} : null;
 async function session(request, db) {
   const token = request.headers.get('Cookie')?.split(';').map((x)=>x.trim()).find((x)=>x.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
@@ -27,7 +28,7 @@ async function session(request, db) {
 async function startSession(db, user) {
   const token = randomToken();
   await db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES (?,?,?)').bind(await digest(token),user.id,Date.now()+AGE*1000).run();
-  return json({user:{id:user.id,username:user.username}},200,{'Set-Cookie':cookie(token)});
+  return json({user:publicUser(user)},200,{'Set-Cookie':cookie(token)});
 }
 async function favorites(db, user) {
   const rows = await db.prepare('SELECT data FROM favorites WHERE user_id=? ORDER BY updated_at DESC').bind(user.id).all();
@@ -60,7 +61,7 @@ export async function handleAccounts(request, env) {
       try {body=JSON.parse(text);} catch {fail('请求格式无效');}
     }
     const user=await session(request,db);
-    if(path==='/api/session' && request.method==='GET') return json({user});
+    if(path==='/api/session' && request.method==='GET') return json({user:publicUser(user)});
     if(path==='/api/login' && request.method==='POST') {
       const username=String(body.username??'').toLowerCase().trim();
       await limit(db,'ip:'+await digest(request.headers.get('CF-Connecting-IP')??'local'),30);
@@ -73,6 +74,7 @@ export async function handleAccounts(request, env) {
     }
     if(path==='/api/activate' && request.method==='POST') {
       await limit(db,'activate:'+await digest(request.headers.get('CF-Connecting-IP')??'local'),10);
+      if(body.acceptAdminVisibility!==true) fail('请先确认超级管理员可查看收藏的说明');
       if(!passwordValid(body.password)) fail('密码需要 6–128 个字符');
       if(typeof body.invite!=='string' || !/^[a-f0-9]{64}$/.test(body.invite)) fail('邀请链接无效或已过期',403);
       const hash=await digest(body.invite);
@@ -94,6 +96,49 @@ export async function handleAccounts(request, env) {
       return json({ok:true},200,{'Set-Cookie':cookie('',0)});
     }
     if(!user) fail('请先登录',401);
+    if(path.startsWith('/api/admin/')) {
+      if(user.username!=='lxy') fail('仅超级管理员可以使用此功能',403);
+      if(path==='/api/admin/users' && request.method==='GET') {
+        const result=await db.prepare('SELECT users.id,users.username,users.created_at,COUNT(favorites.product_id) AS favorite_count FROM users LEFT JOIN favorites ON favorites.user_id=users.id GROUP BY users.id ORDER BY users.created_at DESC').all();
+        return json({users:result.results.map(row=>({...row,isAdmin:row.username==='lxy'}))});
+      }
+      if(path==='/api/admin/favorites' && request.method==='GET') {
+        const targetId=new URL(request.url).searchParams.get('userId');
+        const target=await db.prepare('SELECT id,username FROM users WHERE id=?').bind(targetId??'').first();
+        if(!target) fail('用户不存在',404);
+        await db.prepare('INSERT INTO admin_audit(admin_id,action,target,created_at) VALUES (?,?,?,?)').bind(user.id,'view_favorites',target.id,Date.now()).run();
+        return json({user:publicUser(target),favorites:await favorites(db,target)});
+      }
+      if(path==='/api/admin/invites' && request.method==='GET') {
+        const result=await db.prepare('SELECT token_hash AS id,username,expires_at,used_at FROM invitations ORDER BY expires_at DESC LIMIT 200').all();
+        return json({invitations:result.results});
+      }
+      if(path==='/api/admin/invites' && request.method==='POST') {
+        await limit(db,'invite:'+user.id,100);
+        const username=String(body.username??'').trim().toLowerCase();
+        if(!/^[a-z0-9_-]{3,32}$/.test(username) || username==='lxy') fail('用户名需为 3–32 位字母、数字、下划线或连字符，且不能使用 lxy');
+        if(await db.prepare('SELECT id FROM users WHERE username=?').bind(username).first()) fail('该用户名已注册',409);
+        const token=randomToken(),hash=await digest(token),expires=Date.now()+7*86400000;
+        await db.batch([
+          db.prepare('UPDATE invitations SET expires_at=0 WHERE username=? AND used_at IS NULL').bind(username),
+          db.prepare('INSERT INTO invitations(token_hash,username,expires_at) VALUES (?,?,?)').bind(hash,username,expires),
+          db.prepare('INSERT INTO admin_audit(admin_id,action,target,created_at) VALUES (?,?,?,?)').bind(user.id,'create_invitation',username,Date.now()),
+        ]);
+        return json({username,expiresAt:expires,url:new URL(request.url).origin+'/uniqlo/#invite='+token},201);
+      }
+      if(path==='/api/admin/invites/revoke' && request.method==='POST') {
+        if(typeof body.id!=='string' || !/^[a-f0-9]{64}$/.test(body.id)) fail('邀请编号无效');
+        const invite=await db.prepare('SELECT username,used_at FROM invitations WHERE token_hash=?').bind(body.id).first();
+        if(!invite) fail('邀请不存在',404);
+        if(invite.used_at) fail('该邀请已被使用',409);
+        await db.batch([
+          db.prepare('UPDATE invitations SET expires_at=0 WHERE token_hash=?').bind(body.id),
+          db.prepare('INSERT INTO admin_audit(admin_id,action,target,created_at) VALUES (?,?,?,?)').bind(user.id,'revoke_invitation',invite.username,Date.now()),
+        ]);
+        return json({ok:true});
+      }
+      return json({error:'接口不存在'},404);
+    }
     if(path==='/api/password' && request.method==='POST') {
       await limit(db,'password:'+user.id,10);
       if(!passwordValid(body.password) || typeof body.currentPassword!=='string' || body.currentPassword.length>128) fail('新密码需要 6–128 个字符');
