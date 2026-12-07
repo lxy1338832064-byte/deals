@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, readdirSync, copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { CLOUDFLARE } from '../sites/index.mjs';
 import { listDeals, listTracked, listBlocked, loadSizeVocab, loadCategoryVocab, stats, discountRate } from './db.mjs';
 
 const rateOf = discountRate;
@@ -99,10 +100,10 @@ function toDeal(row, images, remote, site, vocab) {
  * 用的是 Cloudflare 的 beacon（不用 cookie、不跟踪个人、也不用改 DNS），只需在面板里
  * 打开 Web Analytics 并拿到这个 token。
  */
-const BEACON_TOKEN = 'ce871d155ea74738a3e57cd8cd037837';
-export const BEACON =
+const BEACON_TOKEN = process.env.CLOUDFLARE_ANALYTICS_TOKEN;
+export const BEACON = BEACON_TOKEN ?
   '<!-- Cloudflare Web Analytics：只统计访问量，不用 cookie，也不跟踪个人 -->\n' +
-  `<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "${BEACON_TOKEN}"}'></script>`;
+  `<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "${BEACON_TOKEN}"}'></script>` : null;
 
 export function buildPayload(db, site, images, { remote = false } = {}) {
   const deals = listDeals(db, site.id, { limit: 5000, minRate: 0.15 });
@@ -432,14 +433,14 @@ export function writeDeployRoot(root, { defaultSite, sites }) {
       'Allow: /',
       'Disallow: /api/',
       '',
-      'Sitemap: https://goodprices.online/sitemap.xml',
+      `Sitemap: ${CLOUDFLARE.host}/sitemap.xml`,
       '',
     ].join('\n'),
     'utf8'
   );
 
   const today = new Date().toISOString().slice(0, 10);
-  const urls = [...sites.map((x) => `https://goodprices.online/${x.id}/`)];
+  const urls = [...sites.map((x) => `${CLOUDFLARE.host}/${x.id}/`)];
   writeFileSync(
     join(dir, 'sitemap.xml'),
     [

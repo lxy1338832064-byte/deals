@@ -5,6 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { ensureImages } from '../src/core/images.mjs';
+import sharp from 'sharp';
+
+// Avoid libvips retaining file handles during Windows temporary-directory cleanup.
+sharp.cache(false);
 
 /**
  * 图片缓存那层：统一出 WebP，老缓存（JPEG）就地升级。
@@ -25,7 +29,7 @@ async function makeLegacyJpeg(dir, code) {
 
 test('老缓存里的 JPEG 会就地转成 WebP，并删掉旧的', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'deals-img-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
 
   const jpgBytes = await makeLegacyJpeg(dir, 'u0000000000001');
   const r = await ensureImages([{ id: 'u0000000000001', name: '测试' }], dir, {
@@ -42,7 +46,7 @@ test('老缓存里的 JPEG 会就地转成 WebP，并删掉旧的', async (t) =>
 
 test('第二次跑是缓存命中，不再转换、也不下载', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'deals-img-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
 
   await makeLegacyJpeg(dir, 'u0000000000002');
   await ensureImages([{ id: 'u0000000000002' }], dir, { size: SIZE, sizeVariant: (u) => u });
@@ -57,7 +61,7 @@ test('第二次跑是缓存命中，不再转换、也不下载', async (t) => {
 
 test('既没有缓存、也没给候选地址：不进 images 也不算「失败」（没有候选图可下，不是下载失败）', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'deals-img-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
 
   const r = await ensureImages([{ id: 'u0000000000003', name: '没有图的' }], dir, {
     size: SIZE, sizeVariant: (u) => u,
@@ -68,7 +72,7 @@ test('既没有缓存、也没给候选地址：不进 images 也不算「失败
 
 test('offline 模式只认缓存，缺的不去下', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'deals-img-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
 
   await makeLegacyJpeg(dir, 'u0000000000004');
   const r = await ensureImages([{ id: 'u0000000000004' }, { id: 'u0000000000005' }], dir, {

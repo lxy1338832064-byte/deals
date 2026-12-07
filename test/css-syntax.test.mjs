@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 /**
  * CSS 语法自检：注释必须成对、花括号必须配平。
  *
@@ -26,7 +27,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const dir = new URL('../web/src/', import.meta.url).pathname;
+const dir = fileURLToPath(new URL('../web/src/', import.meta.url));
 const files = readdirSync(dir).filter((n) => n.endsWith('.css'));
 
 test('web/src 下能找到 CSS 文件', () => {

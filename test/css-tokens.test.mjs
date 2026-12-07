@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 /**
  * 保险之一：页面里用到的每个 CSS 变量，都必须有人定义。
  *
@@ -15,7 +16,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // shell.css 是外壳（令牌 + .wrap + 报头）的**唯一出处**，必须一起扫：
 // 令牌定义搬过去之后，只扫 styles.css 会误报「用到了却没定义」（这条测试自己抓到过一次）。
 const FILES = [

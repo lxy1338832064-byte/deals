@@ -504,7 +504,7 @@ async function cmdDeployCloudflare() {
   console.log(C.dim('  生成报告并发布到 Pages。\n'));
 
   for (const site of SITES)
-    await cmdReport(site, { open: false, beacon: BEACON, origin: 'https://goodprices.online' });
+    await cmdReport(site, { open: false, beacon: BEACON, origin: host });
 
   // 第一次部署时项目还不存在，而 `pages deploy` 遇到不存在的项目会反过来问你一句
   // （非交互环境下就卡住了），所以先确保项目在。已经存在时这条会失败，属正常。
