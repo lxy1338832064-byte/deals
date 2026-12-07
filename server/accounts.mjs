@@ -1,13 +1,12 @@
+import { scrypt } from 'node:crypto';
 const encoder = new TextEncoder();
 const COOKIE = '__Host-deals-session';
 const AGE = 30 * 86400;
-const ITERATIONS = 600000;
 const hex = (bytes) => [...new Uint8Array(bytes)].map((v) => v.toString(16).padStart(2, '0')).join('');
 export const digest = async (text) => hex(await crypto.subtle.digest('SHA-256', encoder.encode(text)));
 export const randomToken = () => hex(crypto.getRandomValues(new Uint8Array(32)));
 export async function hashPassword(password, salt) {
-  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
-  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: encoder.encode(salt), iterations: ITERATIONS }, key, 256));
+  return new Promise((resolve,reject) => scrypt(password,salt,32,{N:32768,r:8,p:3,maxmem:64*1024*1024},(error,key)=>error?reject(error):resolve(hex(key))));
 }
 function equal(a, b) { if (a.length !== b.length) return false; let result = 0; for (let i = 0; i < a.length; i++) result |= a.charCodeAt(i) ^ b.charCodeAt(i); return result === 0; }
 const json = (body, status = 200, headers = {}) => Response.json(body, {status, headers: {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers}});

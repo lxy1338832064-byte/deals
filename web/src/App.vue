@@ -14,7 +14,7 @@
  * 换成了 nextTick）和 `Empty`/`More` 两个小组件（Vue 一个文件一个组件，
  * 但它们各自只有十来行，直接摊在模板里比多开两个文件清楚）。
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import Masthead from './components/Masthead.vue';
 import Neko from './components/Neko.vue';
 import Toolbar from './components/Toolbar.vue';
@@ -82,13 +82,15 @@ function pickCat(code) {
   // 只筛，不关面板。关闭交给 close 事件 —— 分类树要先播完「温度计」红线动画
   // 才 emit('close')，面板这才收起（约 1.2 秒）。
   cat.value = code;
+  catsOpen.value = false;
+  mineOpen.value = false;
 }
 
 function closeCat() {
   // 收起面板，并退出「我的」（用户：「在我的里点分类没反应」——
   // 「我的」盖着榜单，只改 cat 看不见，所以选中分类后要跳回榜单）。
   catsOpen.value = false;
-  mineOpen.value = false;
+  // Closing the menu alone preserves the current view.
 }
 
 function toggleCats() {
@@ -335,9 +337,18 @@ onBeforeUnmount(() => {
 
 /** 进「我的」之前先记一下当前位置 —— 进去之后 mineOpen 就挡着不再更新了 */
 function openMine() {
+  catsOpen.value = false;
   lastListY.value = Math.round(window.scrollY);
   mineOpen.value = true;
+  window.scrollTo({top:0});
 }
+function backToProducts() {
+  catsOpen.value=false; mineOpen.value=false;
+  nextTick(()=>window.scrollTo({top:lastListY.value,behavior:'auto'}));
+}
+function onEscape(event) { if(event.key==='Escape') { if(catsOpen.value) closeCat(); else if(mineOpen.value) backToProducts(); } }
+onMounted(()=>window.addEventListener('keydown',onEscape));
+onBeforeUnmount(()=>window.removeEventListener('keydown',onEscape));
 
 const topCategories = CATEGORIES.filter((c) => !c.parent);
 const bestDiscount = computed(() => Math.round(Math.max(0, ...deals.value.filter((d) => !d.gone).map((d) => d.rate)) * 100));
@@ -356,6 +367,7 @@ function reset() {
     :hidden="navHidden"
     :on-mine="openMine"
     :cats-open="catsOpen"
+    :on-back="backToProducts"
   @categories="toggleCats"
 />
   <!-- 站名下面展开的分类菜单：**在正常文档流里**（把榜单往下推），不是浮层。
@@ -371,7 +383,7 @@ function reset() {
 
   <!-- 「我的」是**一块视图**，不是盖住全屏的浮层 —— 导航栏必须一直在
        （用户 2026-10-06：「点了我的之后，最上面的导航栏别消失」）。 -->
-  <MinePanel v-if="mineOpen" />
+  <MinePanel v-if="mineOpen" @back="backToProducts" />
 
   <section v-if="!mineOpen" class="deal-intro wrap">
     <div class="deal-intro__panel">

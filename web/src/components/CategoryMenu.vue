@@ -24,7 +24,7 @@
  * 参考：vue-bits BranchedMenu（MIT + Commons Clause, Copyright 2025 David Haz）。
  * 本项目不复用其代码，仅几何/动画思路相似，声明留档。
  */
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 
 const props = defineProps({
   /** 分类树（只带前两层）：[{ code, name, parent, level, ord }] */
@@ -63,7 +63,7 @@ function toggle(code) {
 
 /* ═══════════════ SVG 几何（照 BranchedMenu）═══════════════
    所有坐标都在 [0, SVG_W] × [0, SVG_H] 之内，无负值、不靠 overflow:visible。 */
-const ROW = 30;   // 子项行高（必须和 CSS 里 .catmenu__kid 的 height 一致）
+const ROW = 44;   // 子项行高（必须和 CSS 里 .catmenu__kid 的 height 一致）
 const TRUNK = 1;  // 竖线 x
 const END = 13;   // 横线末端 x（文字缩进前）
 const SVG_W = END + 1;
@@ -82,20 +82,15 @@ let tFade = 0;
 let tClose = 0;
 
 function pick(code) {
-  // 筛选立刻生效（榜单先变，面板还开着）
   emit('pick', props.value === code ? '' : code);
-  // 240ms 一笔画完 → 淡出 → 收起（用户 2026-10-06：「动画快一点，别顿一下才出结果」）
-  anim.value = true;
-  fading.value = false;
-  clearTimeout(tFade);
-  clearTimeout(tClose);
-  tFade = setTimeout(() => { fading.value = true; }, 340);
-  tClose = setTimeout(() => { emit('close'); }, 620);
+  emit('close');
 }
+onBeforeUnmount(() => { clearTimeout(tFade); clearTimeout(tClose); });
 </script>
 
 <template>
-  <nav class="catmenu">
+  <nav class="catmenu" aria-label="详细商品分类">
+    <div class="catmenu__header"><strong>商品分类</strong><button type="button" @click="emit('close')">关闭分类 ×</button></div>
     <ul class="catmenu__list">
       <li
         v-for="t in tops"
@@ -259,7 +254,7 @@ function pick(code) {
   display: flex;
   align-items: center;
   width: 100%;
-  height: 30px;              /* 必须等于 ROW */
+  height: 44px;              /* 必须等于 ROW */
   margin: 0;
   padding: 0 0 0 18px;
   border: 0;

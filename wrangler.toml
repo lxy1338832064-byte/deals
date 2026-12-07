@@ -1,6 +1,7 @@
 # Static reports plus private account API.
 name = "deals-lxy1338832064"
 compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
 pages_build_output_dir = "reports"
 
 # Private accounts and favorites live separately from the hourly price database.

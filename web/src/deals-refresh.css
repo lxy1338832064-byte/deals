@@ -100,3 +100,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--red); outline-o
 .account-panel .account-error { color:#b61020; }
 .account-panel button:disabled { opacity:.65; cursor:wait; }
 @media(max-width:600px) { .account-panel { padding:18px; } .account-panel__heading { align-items:flex-start; } }
+
+.catmenu__header { display:flex; justify-content:space-between; align-items:center; padding-block:8px; }
+.catmenu__header button, .back-products { min-height:44px; padding:10px 14px; border:1px solid #d7dbe2; background:white; color:#333; border-radius:8px; font:inherit; font-size:14px; cursor:pointer; }
+.back-products { margin-top:20px; }

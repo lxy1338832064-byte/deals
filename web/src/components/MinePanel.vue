@@ -24,6 +24,7 @@ import MineFavorites from './MineFavorites.vue';
 import MineTransfer from './MineTransfer.vue';
 import MineWish from './MineWish.vue';
 
+const emit = defineEmits(['back']);
 const TAB_FAVS = 'favs';
 const TAB_TRANSFER = 'transfer';
 const TAB_WISH = 'wish';
@@ -33,6 +34,7 @@ const tab = ref(TAB_FAVS);
 <template>
   <div class="mine">
     <div class="wrap">
+      <button type="button" class="back-products" @click="emit('back')">← 返回商品列表</button>
       <AccountPanel />
       <!-- 这一块**没有标题**：顶上导航那一行已经说明了在哪（左边 GoodPrices、
            右边「优衣库」），再来一行「我的」是重复。

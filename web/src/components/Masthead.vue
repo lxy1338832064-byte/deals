@@ -64,6 +64,7 @@ const props = defineProps({
   hidden: { type: Boolean, default: false },
   /** 点「我的」：切到那块视图（没给就不渲染这一条） */
   onMine: { type: Function, default: null },
+  onBack: { type: Function, default: null },
   /** 现在是不是在「我的」那块（决定右边那条是「我的」还是「优衣库」） */
   mineOpen: { type: Boolean, default: false },
   /** 站名下面的分类菜单是不是开着（决定站名要不要标成"已展开"） */
@@ -115,7 +116,7 @@ const links = META.links?.length ? META.links : META.crossLink ? [META.crossLink
               在榜单上 →「我的」（进收藏 / 转移码 / 许愿）；
               进了「我的」→「优衣库」（回榜单）。
             于是在「我的」里，导航栏是「左 GoodPrices，右 优衣库」。 -->
-        <a v-if="props.mineOpen" class="masthead__text masthead__cross" href="./">优衣库</a>
+        <button v-if="props.mineOpen" type="button" class="masthead__text masthead__cross" @click="props.onBack?.()">返回商品</button>
         <!-- 2026-10-06 用户：「我希望用这个替换导航栏中的我的两个字」——
              换成一张 40×40 的像素小人（图由用户提供，已清掉网格和背景）。
              40×40 只有 721 字节，走 Vite 的 4KB 内联阈值 → 直接变成 data URI，
