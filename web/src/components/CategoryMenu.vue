@@ -83,7 +83,6 @@ let tClose = 0;
 
 function pick(code) {
   emit('pick', props.value === code ? '' : code);
-  emit('close');
 }
 onBeforeUnmount(() => { clearTimeout(tFade); clearTimeout(tClose); });
 </script>

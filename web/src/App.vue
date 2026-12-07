@@ -74,33 +74,30 @@ const size = ref(saved?.size ?? '');
 const cat = ref('');
 /** 站名下面的分类菜单开没开 */
 const catsOpen = ref(false);
+let menuReturnY = 0;
 /**
  * 选了分类：记下来，并**收起整块菜单**（用户 2026-10-06：「当我选了之后，这个树
  * 自动收起来，回到没有点 goodprices 的样式」）。筛选结果留着，只是把面板关掉。
  */
 function pickCat(code) {
-  // 只筛，不关面板。关闭交给 close 事件 —— 分类树要先播完「温度计」红线动画
-  // 才 emit('close')，面板这才收起（约 1.2 秒）。
+  // Apply the category and close immediately.
   cat.value = code;
   catsOpen.value = false;
   mineOpen.value = false;
+  nextTick(() => window.scrollTo({top:0,behavior:'auto'}));
 }
 
 function closeCat() {
-  // 收起面板，并退出「我的」（用户：「在我的里点分类没反应」——
-  // 「我的」盖着榜单，只改 cat 看不见，所以选中分类后要跳回榜单）。
   catsOpen.value = false;
-  // Closing the menu alone preserves the current view.
+  nextTick(() => window.scrollTo({top:menuReturnY,behavior:'auto'}));
 }
 
 function toggleCats() {
-  catsOpen.value = !catsOpen.value;
-  // 菜单在**文档流顶部**（报头下面）。深滚时点开它落在视口上方、看不见 ——
-  // 用户 2026-10-07 报「滑到很下面点 GoodPrices 弹不出来，要滑到最顶才看到」。
-  // 于是点开就滚回顶部：报头 sticky 归位，菜单正好露在下面。
-  if (catsOpen.value) window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (catsOpen.value) { closeCat(); return; }
+  menuReturnY = window.scrollY;
+  catsOpen.value = true;
+  window.scrollTo({top:0,behavior:'auto'});
 }
-// 「我的」：一块视图，只有 收藏 / 转移码 两块（用户 2026-10-06）
 const mineOpen = ref(new URLSearchParams(location.hash.slice(1)).has('invite'));
 
 const { watch: watchBooks, togglePick, hide } = useWatch();
