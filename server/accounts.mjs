@@ -12,7 +12,7 @@ function equal(a, b) { if (a.length !== b.length) return false; let result = 0; 
 const json = (body, status = 200, headers = {}) => Response.json(body, {status, headers: {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers}});
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), {status}); };
 function cookie(token, age = AGE) { return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`; }
-function passwordValid(value) { return typeof value === 'string' && value.length >= 12 && value.length <= 128; }
+function passwordValid(value) { return typeof value === 'string' && value.length >= 6 && value.length <= 128; }
 async function limit(db, key, maximum) {
   const now = Date.now();
   await db.prepare('INSERT INTO login_limits(key,count,expires_at) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN expires_at<? THEN 1 ELSE count+1 END, expires_at=CASE WHEN expires_at<? THEN excluded.expires_at ELSE expires_at END').bind(key,now+900000,now,now).run();
@@ -73,7 +73,7 @@ export async function handleAccounts(request, env) {
     }
     if(path==='/api/activate' && request.method==='POST') {
       await limit(db,'activate:'+await digest(request.headers.get('CF-Connecting-IP')??'local'),10);
-      if(!passwordValid(body.password)) fail('密码需要 12–128 个字符');
+      if(!passwordValid(body.password)) fail('密码需要 6–128 个字符');
       if(typeof body.invite!=='string' || !/^[a-f0-9]{64}$/.test(body.invite)) fail('邀请链接无效或已过期',403);
       const hash=await digest(body.invite);
       const invite=await db.prepare('SELECT * FROM invitations WHERE token_hash=? AND used_at IS NULL AND expires_at>?').bind(hash,Date.now()).first();
@@ -96,7 +96,7 @@ export async function handleAccounts(request, env) {
     if(!user) fail('请先登录',401);
     if(path==='/api/password' && request.method==='POST') {
       await limit(db,'password:'+user.id,10);
-      if(!passwordValid(body.password) || typeof body.currentPassword!=='string' || body.currentPassword.length>128) fail('新密码需要 12–128 个字符');
+      if(!passwordValid(body.password) || typeof body.currentPassword!=='string' || body.currentPassword.length>128) fail('新密码需要 6–128 个字符');
       const row=await db.prepare('SELECT * FROM users WHERE id=?').bind(user.id).first();
       if(!equal(await hashPassword(body.currentPassword,row.salt),row.password_hash)) fail('当前密码不正确',403);
       const salt=randomToken(),hash=await hashPassword(body.password,salt);

@@ -62,3 +62,17 @@ test('login guesses are rate limited without disclosing account existence',async
  const db=database();
  try {for(let i=0;i<10;i++)assert.equal((await call(db,'login','POST',{username:'unknown',password:'wrong'})).response.status,401);assert.equal((await call(db,'login','POST',{username:'unknown',password:'wrong'})).response.status,429);}finally{db.sqlite.close();}
 });
+
+test('six-character passwords work for activation and changes; five characters are rejected',async()=>{
+ const db=database();
+ try {
+  const token=await invite(db,'sixchar');
+  assert.equal((await call(db,'activate','POST',{invite:token,password:'abc12'})).response.status,400);
+  const activated=await call(db,'activate','POST',{invite:token,password:'abc123'});
+  assert.equal(activated.response.status,200);
+  assert.equal((await call(db,'login','POST',{username:'sixchar',password:'abc123'})).response.status,200);
+  assert.equal((await call(db,'password','POST',{currentPassword:'abc123',password:'xyz45'},activated.cookie)).response.status,400);
+  assert.equal((await call(db,'password','POST',{currentPassword:'abc123',password:'xyz456'},activated.cookie)).response.status,200);
+  assert.equal((await call(db,'login','POST',{username:'sixchar',password:'xyz456'})).response.status,200);
+ } finally {db.sqlite.close();}
+});
