@@ -65,6 +65,8 @@ function saveFavorite(d, on) {
  * `DATA.site` 在这里只当 localStorage 的命名空间用，不做任何版面判断。
  */
 const saved = loadProgress(DATA.site, DATA.generatedAt);
+let cancelRestore = () => {};
+onBeforeUnmount(() => cancelRestore());
 
 // 支持 ?q= 深链（/uniqlo/?q=488089 这类直接进搜索）。
 // **URL 优先于「上次读到哪儿」** —— 你点的是一条明确的深链，就该看那一条。
@@ -225,7 +227,13 @@ onMounted(() => {
   // 图片是懒加载的，布局可能还会动一下，再对两次
   const t1 = setTimeout(put, 300);
   const t2 = setTimeout(put, 1200);
-  return () => { clearTimeout(t1); clearTimeout(t2); };
+  cancelRestore = () => {
+    clearTimeout(t1); clearTimeout(t2);
+    window.removeEventListener('pointerdown',cancelRestore,true);
+    window.removeEventListener('keydown',cancelRestore,true);
+  };
+  window.addEventListener('pointerdown',cancelRestore,{once:true,capture:true});
+  window.addEventListener('keydown',cancelRestore,{once:true,capture:true});
 });
 
 /**
@@ -361,7 +369,7 @@ function reset() {
   <Masthead
     :recorded="DATA.recorded ?? deals.length"
     :mine-open="mineOpen"
-    :hidden="navHidden"
+    :hidden="navHidden && !catsOpen && !mineOpen"
     :on-mine="openMine"
     :cats-open="catsOpen"
     :on-back="backToProducts"
