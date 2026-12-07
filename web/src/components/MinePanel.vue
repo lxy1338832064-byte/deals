@@ -19,6 +19,7 @@
  * 键的来历见 lib/use-watch.js（收藏夹 + 三本账都在那儿定义）。
  */
 import { ref } from 'vue';
+import AccountPanel from './AccountPanel.vue';
 import MineFavorites from './MineFavorites.vue';
 import MineTransfer from './MineTransfer.vue';
 import MineWish from './MineWish.vue';
@@ -32,6 +33,7 @@ const tab = ref(TAB_FAVS);
 <template>
   <div class="mine">
     <div class="wrap">
+      <AccountPanel />
       <!-- 这一块**没有标题**：顶上导航那一行已经说明了在哪（左边 GoodPrices、
            右边「优衣库」），再来一行「我的」是重复。
            用户 2026-10-06：「点到我的后，删掉导航栏下面的那个我的两个字」。

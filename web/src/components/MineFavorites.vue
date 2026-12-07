@@ -23,19 +23,21 @@
  *      不拦就会跳去商品页。moved 为真时在 click 里 preventDefault。
  *   3. **拖动过程中关掉 transition**，否则位移会追着手指慢慢飘。
  */
-import { onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
+import { account, setCloudFavorite } from '../lib/account.js';
 import { Trash } from 'lucide-vue-next';
 import { META } from '../lib/site.js';
 import { FAVORITES_KEY } from '../lib/use-watch.js';
 
-const favs = ref([]);
+const localFavs = ref([]);
+const favs = computed(() => account.user ? account.favorites : localFavs.value);
 
 // 挂上来就重读一遍：可能刚在报告里点过爱心
 try {
   const v = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
-  favs.value = Array.isArray(v) ? v : [];
+  localFavs.value = Array.isArray(v) ? v : [];
 } catch {
-  favs.value = [];
+  localFavs.value = [];
 }
 
 /** 报告可能是 file:// 打开的，那时绝对路径解不出来 —— 去掉开头的斜杠 */
@@ -145,8 +147,9 @@ function startDelete(id) {
 }
 
 function removeFav(id) {
+  if (account.user) { setCloudFavorite(null,false,id); return; }
   const one = favs.value.find((x) => x.id === id);
-  favs.value = favs.value.filter((x) => x.id !== id);
+  localFavs.value = favs.value.filter((x) => x.id !== id);
   try {
     localStorage.setItem(FAVORITES_KEY, JSON.stringify(favs.value));
     if (one?.prefix) {

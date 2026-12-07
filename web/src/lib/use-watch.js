@@ -1,5 +1,6 @@
 import { reactive, watch } from 'vue';
-import { META } from './site.js';
+import { META, DEALS } from './site.js';
+import { account } from './account.js';
 
 /**
  * 「待拔草」和「不再出现」这两本账存在浏览器本地。
@@ -62,10 +63,20 @@ export function useWatch() {
   // 一有变化就落盘。deep 是必须的：改的是 Set 内部（add/delete），
   // 不加的话 Vue 只会盯着那三个属性本身的引用有没有被换掉。
   watch(watchState, () => {
-    write(KEYS.picks, watchState.picks);
-    write(KEYS.dropped, watchState.dropped);
+    if (!account.user) write(KEYS.picks, watchState.picks);
+    if (!account.user) write(KEYS.dropped, watchState.dropped);
     write(KEYS.hidden, watchState.hidden);
   }, { deep: true });
+
+  watch(() => [account.user?.id, account.favorites], () => {
+    if (account.user) {
+      watchState.picks = new Set(account.favorites.map(x => x.id));
+      watchState.dropped = new Set(DEALS.filter(d => d.tracked && !watchState.picks.has(d.id)).map(d => d.id));
+    } else {
+      watchState.picks = read(KEYS.picks);
+      watchState.dropped = read(KEYS.dropped);
+    }
+  }, { flush: 'sync' });
 
   /**
    * 收藏 ↔ 取消收藏。dbTracked 是终端 `deals <站点> track` 过的：

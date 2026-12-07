@@ -1,10 +1,10 @@
-# 报告的 Pages 配置。
-#
-# 2026-10-06：原来这里还挂着一套 Pages Functions + D1（「有品」市集，后来改成「测评」）。
-# 用户最后说「直接删掉测评这个功能」，于是 functions/ 与 market/ 整个删掉，
-# D1 绑定也就不需要了 —— 现在这里只剩**纯静态**部署。
-#
-# 部署：跟报告一起走 `deals all deploy --target cloudflare`
+# Static reports plus private account API.
 name = "deals-lxy1338832064"
 compatibility_date = "2026-09-01"
 pages_build_output_dir = "reports"
+
+# Private accounts and favorites live separately from the hourly price database.
+[[d1_databases]]
+binding = "ACCOUNTS_DB"
+database_name = "deals-accounts"
+database_id = "ff5b58ae-eeb5-4fdb-aad3-9fed4686b3f0"

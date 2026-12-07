@@ -35,3 +35,7 @@ tmp-*
 .zcode/
 .zcodeignore
 
+
+# Local authentication setup artifacts
+tmp-accounts-*
+data/invitations/

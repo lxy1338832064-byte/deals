@@ -415,6 +415,8 @@ export function writeDeployRoot(root, { defaultSite, sites }) {
   ].join('\n');
   writeFileSync(join(dir, '_headers'), headers, 'utf8');
 
+  writeFileSync(join(dir, '_routes.json'), JSON.stringify({ version: 1, include: ['/api/*'], exclude: [] }), 'utf8');
+
   const index = join(dir, 'index.html');
   writeFileSync(index, renderRootRedirect({ defaultSite, sites }), 'utf8');
 

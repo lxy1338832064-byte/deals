@@ -28,6 +28,8 @@ import { loadProgress, saveProgress, clearProgress } from './lib/browse-memory.j
 import { ourSizes, sizeRank } from './lib/sizes.js';
 import { CATEGORIES } from './lib/site.js';
 import { DATA, DEALS, META } from './lib/site.js';
+import { account, initializeAccount, setCloudFavorite } from './lib/account.js';
+initializeAccount();
 
 /**
  * 收藏快照：报告页点爱心时，把整件商品存进 localStorage（同源共享）。
@@ -37,6 +39,10 @@ import { DATA, DEALS, META } from './lib/site.js';
  * 键从 lib/use-watch.js 拿（唯一出处），别在这里再写一遍字面量。
  */
 function saveFavorite(d, on) {
+  if (account.user) {
+    setCloudFavorite({id:d.id,code:d.code,name:d.name,price:d.price,currency:META.currency?.sym||'¥',image:`/${DATA.site}/${d.image}`,url:d.url,site:DATA.site,prefix:META.storagePrefix,savedAt:Date.now()},on,d.id);
+    return;
+  }
   try {
     let list = [];
     try { list = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]'); } catch { /* 没存过 */ }
@@ -93,7 +99,7 @@ function toggleCats() {
   if (catsOpen.value) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 // 「我的」：一块视图，只有 收藏 / 转移码 两块（用户 2026-10-06）
-const mineOpen = ref(false);
+const mineOpen = ref(new URLSearchParams(location.hash.slice(1)).has('invite'));
 
 const { watch: watchBooks, togglePick, hide } = useWatch();
 
