@@ -108,7 +108,7 @@ const links = META.links?.length ? META.links : META.crossLink ? [META.crossLink
              ⚠️ Alt+「Good」「Prices」和 img 之间**不能有换行/空格**，
                 否则模板会渲染出一个空白，那就有缝了。
              ⚠️ 它是装饰，alt=""；站名本身（GoodPrices）才是可读的文字。 -->
-        <button class="masthead__text masthead__home" type="button" :class="{ 'is-open': props.catsOpen }" title="按分类看（点这里展开）" :aria-expanded="props.catsOpen ? 'true' : 'false'" @click="emit('categories')">Good<img class="masthead__pal" :src="shownPal" alt="" />Prices</button>
+        <button class="masthead__text masthead__home" type="button" :class="{ 'is-open': props.catsOpen }" title="按分类看（点这里展开）" :aria-expanded="props.catsOpen ? 'true' : 'false'" @click="emit('categories')"><span class="deal-brand-mark" aria-hidden="true">好价</span>{{ META.label }} · 捡漏榜</button>
         <span v-if="META.showRecorded" class="label">共记录 {{ num(props.recorded) }} 件</span>
 
         <!-- 行尾固定那一条，**跟着视图换**（用户 2026-10-06）：
@@ -129,7 +129,7 @@ const links = META.links?.length ? META.links : META.crossLink ? [META.crossLink
           type="button"
           @click="props.onMine()"
         >
-          我的
+          我的收藏
         </button>
 
         <!-- 行尾那组入口：另一家的报告（靠 margin-left: auto 顶到行尾） -->

@@ -333,6 +333,9 @@ function openMine() {
   mineOpen.value = true;
 }
 
+const topCategories = CATEGORIES.filter((c) => !c.parent);
+const bestDiscount = computed(() => Math.round(Math.max(0, ...deals.value.filter((d) => !d.gone).map((d) => d.rate)) * 100));
+
 function reset() {
   query.value = '';
   size.value = '';
@@ -363,6 +366,13 @@ function reset() {
   <!-- 「我的」是**一块视图**，不是盖住全屏的浮层 —— 导航栏必须一直在
        （用户 2026-10-06：「点了我的之后，最上面的导航栏别消失」）。 -->
   <MinePanel v-if="mineOpen" />
+
+  <section v-if="!mineOpen" class="deal-intro wrap">
+    <div class="deal-intro__panel">
+      <div><p class="deal-intro__eyebrow">每日更新 · 发现好价格</p><h1>{{ META.label }}<span>捡漏榜</span></h1><p class="deal-intro__note">好价一眼看清，好物慢慢挑。<span>按降幅从高到低排列</span></p></div>
+      <div class="deal-intro__ticket"><span>当前最高降幅</span><strong>{{ bestDiscount }}<small>%</small></strong><span>对比已记录的最高原价</span></div>
+    </div>
+  </section>
 
   <Toolbar
     v-if="!mineOpen"
@@ -395,7 +405,12 @@ function reset() {
       <button class="empty__reset" @click="reset">清除搜索</button>
     </div>
 
-    <template v-else>
+    <nav class="deal-categories" aria-label="商品分类">
+      <button type="button" :aria-pressed="!cat" @click="cat = ''">全部好价</button>
+      <button v-for="c in topCategories" :key="c.code" type="button" :aria-pressed="cat === c.code" @click="cat = c.code">{{ c.name.replace('全商品', '') }}</button>
+      <button type="button" :aria-expanded="catsOpen" @click="toggleCats">细分分类</button>
+    </nav>
+    <template v-if="rows.length">
       <div class="grid" role="list" :aria-label="META.pageTitle">
         <ProductCard
           v-for="(deal, i) in rows.slice(0, visible)"

@@ -13,6 +13,7 @@
 defineProps({
   image: { type: String, default: '' },
   url: { type: String, default: '' },
+  name: { type: String, default: '' },
 });
 </script>
 
@@ -29,8 +30,8 @@ defineProps({
         class="card__img"
         :src="image"
         :srcset="image.replace('@561.', '@400.') + ' 400w, ' + image + ' 561w'"
-        sizes="(max-width: 760px) 45vw, 200px"
-        alt=""
+        sizes="(max-width: 600px) 48vw, (max-width: 1000px) 31vw, (max-width: 1280px) 23vw, 260px"
+        :alt="name"
         loading="lazy"
         decoding="async"
       />

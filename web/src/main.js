@@ -2,6 +2,7 @@ import { createApp } from 'vue';
 import App from './App.vue';
 import { DATA, META } from './lib/site.js';
 import './styles.css';
+import './deals-refresh.css';
 
 /**
  * `<html data-site>` 是**版面差异的唯一开关**：共用这一张 styles.css，
